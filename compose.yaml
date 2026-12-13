@@ -1,0 +1,33 @@
+name: runqueue
+x-app: &app
+  image: runqueue:local
+  build: .
+  environment:
+    DATABASE_URL: postgres://runqueue:runqueue@db:5432/runqueue
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: runqueue
+      POSTGRES_PASSWORD: runqueue
+      POSTGRES_DB: runqueue
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U runqueue"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - queue:/var/lib/postgresql/data
+  web:
+    <<: *app
+    ports:
+      - "127.0.0.1:3000:3000"
+  worker:
+    <<: *app
+    command: ["npm", "run", "worker"]
+    restart: on-failure
+volumes:
+  queue:
